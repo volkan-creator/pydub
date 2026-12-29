@@ -711,6 +711,14 @@ class AudioSegmentTests(unittest.TestCase):
         # if you reverse it twice you should get an identical AudioSegment
         self.assertEqual(seg, r2seg)
 
+    def test_reverse_preserves_channels_within_each_frame(self):
+        for sample_format in ("h", "i"):
+            samples = struct.pack("6" + sample_format, 1, -10, 2, -20, 3, -30)
+            seg = AudioSegment(data=samples, sample_width=struct.calcsize(sample_format),
+                               frame_rate=44100, channels=2)
+            self.assertEqual(list(seg.reverse().get_array_of_samples()),
+                             [3, -30, 2, -20, 1, -10])
+
     def test_normalize(self):
         seg = self.seg1
         normalized = seg.normalize(0.0)

@@ -1381,9 +1381,15 @@ class AudioSegment(object):
         return self.fade(from_gain=-120, duration=duration, start=0)
 
     def reverse(self):
-        return self._spawn(
-            data=audioop.reverse(self._data, self.sample_width)
-        )
+        # Reverse complete frames so each sample stays in its channel.
+        if self.frame_width in (1, 2, 4):
+            return self._spawn(data=audioop.reverse(self._data, self.frame_width))
+
+        # audioop cannot handle wider frames. Reverse each byte lane separately.
+        data = bytearray(len(self._data))
+        for offset in range(self.frame_width):
+            data[offset::self.frame_width] = self._data[offset::self.frame_width][::-1]
+        return self._spawn(data=bytes(data))
 
     def _repr_html_(self):
         src = """
